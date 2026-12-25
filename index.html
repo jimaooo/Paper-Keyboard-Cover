@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>折景 · 键盘防尘罩生成器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#202d30;font:14px/1.6 system-ui,"Microsoft Yahei",sans-serif}header,main,footer{max-width:1270px;margin:auto;padding:0 4%}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:84px}b{font-size:21px;letter-spacing:2px}small,.hint,footer{font-size:12px;color:#637171}i{font:12px monospace;letter-spacing:1px}svg{vertical-align:middle}button,input,select,.upload{font:inherit;color:inherit;background:white;border:1px solid #d9dfdb;border-radius:9px;padding:9px 13px;cursor:pointer}button:hover,.upload:hover{border-color:#c34526}input,select{width:100%;min-width:0;cursor:auto}input[type=range]{accent-color:#c34526;padding:0}input[type=checkbox]{width:auto;accent-color:#c34526}button.active{background:#253538;color:white;border-color:#253538}main{display:grid;grid-template-columns:1fr 352px;gap:22px}article{min-width:0}aside,.stage,details{border:1px solid #dedfd7;border-radius:18px;background:white;padding:22px}.stage{background:radial-gradient(#23333815 .85px,transparent .95px) 0 0/17px 17px,#e8ebe5}.stage button{font-size:13px;padding:7px 13px}.stage canvas{width:100%;display:block}h1{font-size:21px;margin:0 0 14px}h2{font-size:14px;margin:0 0 12px}h2 span{color:#b73e20;margin-right:10px;font: bold 12px monospace}section{border-top:1px solid #eee;padding:16px 0}label{display:block;font-size:13px}label input{margin-top:5px}.hint{margin:7px 0 0}#export{background:#bc4122;color:white;width:100%;font-weight:bold;font-size:16px;padding:13px;border:none}#export:disabled{opacity:.45}.upload{display:block;text-align:center;border-style:dashed;margin-top:10px}.modes button{flex:1;padding:8px 2px;font-size:13px}details{margin:16px 0;padding:16px 20px}summary{font-weight:600;cursor:pointer}ol{padding-left:20px;line-height:2}#tiles{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}#tiles canvas{width:100%;display:block}#tiles button{padding:4px;width:78px;font-size:11px}#tiles button:hover{transform:translateY(-2px)}footer{padding-block:24px}dialog{max-width:95vw;border:0;border-radius:12px}dialog canvas{display:block;max-height:76vh;max-width:84vw}dialog::backdrop{background:#172226a8}#err{color:#ad3419}#stats{font-weight:600}#adjust{padding-top:9px}#adjust label{display:flex;gap:8px;white-space:nowrap}#adjust input{margin:0}#cal{padding:7px;font-size:12px;white-space:nowrap}#measured{width:75px}button:focus-visible,input:focus-visible{outline:2px solid #c34526}
+@media(max-width:850px){main{grid-template-columns:1fr}header{height:68px}.stage{padding:14px}header i{display:none}aside{grid-row:2}article{display:contents}.stage{grid-row:1}main{gap:12px}details{margin:0}}
+</style>
+<header><b><svg width="38" height="38" viewBox="0 0 36 36"><rect width="34" height="34" rx="9" fill="#bc4122"/><path d="M6 14L18 8L28 13L16 19Z M6 14V21L16 26V19M16 26L28 20V13" fill="none" stroke="white" stroke-width="1.6"/></svg> 折景 <i> PAPER COVER</i></b><small>仅在本机处理图片 · 可离线使用</small></header>
+<main><article><div class="stage"><div class="row"><div><button id="solid" class="active">成品</button> <button id="flat">展开图</button></div><i id="size"></i></div><canvas id="view" width="1600" height="940"></canvas><div class="row"><small id="extent"></small><small>示意预览</small></div></div>
+<details open><summary id="stats"></summary><div id="tiles"></div><p class="hint">点击查看单页。按页码从左到右、从上到下拼接。</p></details>
+<details><summary>怎么裁剪和折叠？</summary><ol><li>选实际大小、单面、每张一页。先量试打页的方框，横竖都应为 50 mm。</li><li>只裁带斜纹的边，沿粗线内侧切到底。下层纸保留接缝余边。先按左右标记拼好每行，再裁上沿拼各行，按三角尖端和图案对齐，用双面胶粘合重叠区。单页跳过拼接。</li><li>沿外轮廓剪下，划开短边上的四条插缝。沿虚线与图案四边压痕，留白版按折线折。</li><li>画面朝上，长边向下折，箭头向内折。再折短边，将箭头从内向外穿出插缝，展开卡住。</li></ol></details></article>
+<aside><h1>键盘防尘罩生成器</h1>
+<section><h2><span>01</span>成品尺寸 · 毫米</h2><div class="row"><label>长度<input id="L" type="number" min="150" max="650" value="390"></label><label>宽度<input id="W" type="number" min="75" max="300" value="140"></label><label>高度<input id="H" type="number" min="25" max="90" value="50"></label></div><p class="hint">按键盘最大外形测量，长宽各多留 3–5 mm。</p></section>
+<section><h2><span>02</span>顶面图案</h2><div class="row modes"><button id="mount" class="active">山岚</button><button id="waves">波纹</button><button id="blank">留白</button></div>
+<label class="upload" id="drop">＋ 选择或拖入图片<input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp"></label>
+<div id="adjust" hidden><label>缩放<input type="range" id="zoom" min="100" max="300" value="100"></label><label>水平<input type="range" id="dx" value="50"></label><label>垂直<input type="range" id="dy" value="50"></label></div>
+<label style="margin-top:9px"><input type="checkbox" id="gray"> 黑白打印</label></section>
+<section><h2><span>03</span>打印与校准</h2><select id="paper" aria-label="纸张"><option>A4</option><option>A3</option><option>A2</option></select><div class="row" style="margin-top:11px"><button id="cal">下载试打页</button><label>实测 mm <input id="measured" type="number" value="50" step=".1" min="40" max="60"></label></div><p class="hint" id="tip"></p></section>
+<p id="err" role="alert"></p><button id="export">下载裁剪图纸 ↓</button></aside></main>
+<footer>折景 · 纸艺工具 <i>V 1.0</i></footer><dialog id="dlg"><div class="row"><strong id="pg"></strong><button onclick="this.closest('dialog').close()">关闭</button></div><canvas id="large"></canvas></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),num=id=>Number($(id).value),tau=Math.PI*2;
+let mode='mount',pic=null,flat=false,P;
+function setup(){
+ const l=num('L'),w=num('W'),h=num('H'),k=50/num('measured');
+ for(const id of ['L','W','H','measured'])if(!num(id)||!$(id).validity.valid)throw Error('请检查尺寸。长 150–650，宽 75–300，高 25–90，实测 40–60 mm。');
+ if(w<2*h)throw Error('宽度至少为高度的两倍，给两侧插舌留出空间。');
+ const a=l+2*h,b=w+2*h;
+ let [pw,ph]=({A4:[210,297],A3:[297,420],A2:[420,594]})[$('paper').value];
+ function grid(x,y){let nx=Math.ceil(a*k/(x-36)),ny=Math.ceil(b*k/(y-41));return {pw:x,ph:y,nx,ny,count:nx*ny,tw:a/nx,th:b/ny}}
+ let u=grid(pw,ph),v=grid(ph,pw);
+ return {l,w,h,k,a,b,...(u.count<=v.count?u:v)};
+}
+function art(c,l,w){
+ c.save();c.beginPath();c.rect(0,0,l,w);c.clip();c.fillStyle='#fff';c.fillRect(0,0,l,w);
+ if($('gray').checked)c.filter='grayscale(1)';
+ if(mode==='file'){
+ let f=Math.max(l/pic.width,w/pic.height)*num('zoom')/100,X=pic.width*f,Y=pic.height*f;
+ c.drawImage(pic,(l-X)*num('dx')/100,(w-Y)*num('dy')/100,X,Y);
+ }else if(mode==='mount'){
+ c.fillStyle='#f8f2df';c.fillRect(0,0,l,w);
+ c.fillStyle='#d9502b';c.beginPath();c.arc(.56*l,.26*w,Math.min(.19*w,.1*l),0,tau);c.fill();
+ for(let j=0;j<6;j++){
+ c.fillStyle=['#ced6c9','#a3b8b0','#729493','#416970','#224855','#112e39'][j];
+ for(let r=0;r<4;r++){
+ c.beginPath();c.moveTo(0,w);
+ for(let i=0;i<=900;i++){
+ let t=i/900,z=.38+j*.105+.115*Math.sin(7*t+j*1.8)+.064*Math.sin(18*t+2.2*j)+.027*Math.sin(43*t+j)+.012*Math.cos(101*t+3*j)+.005*Math.sin(311*t+j)+.004*Math.sin(794*t+j);
+ c.lineTo(t*l,z*w+r*.96)}
+ c.lineTo(l,w);c.closePath();if(!r)c.fill();else{c.strokeStyle='#ffffff55';c.lineWidth=.2;c.stroke()}}
+ }
+ }else if(mode==='waves'){
+ c.fillStyle='#173c52';c.fillRect(0,0,l,w);c.strokeStyle='#ede9d2';c.lineWidth=.45;
+ for(let y=0;y<w+16;y+=8)for(let x=(y%16?0:-8);x<l+17;x+=16)for(let r=8;r>0;r-=1.7){c.beginPath();c.arc(x,y,r,Math.PI,tau);c.fill();c.stroke()}
+ }
+ c.restore()
+}
+function line(c,x,y,X,Y,width=.28,color='#202829',dash=[]){
+ c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();c.setLineDash([])
+}
+function net(c){
+ const {l,w,h,a,b}=P;c.save();c.translate(h,h);art(c,l,w);
+ for(let sx of [1,-1])for(let sy of [1,-1]){
+ c.save();c.translate(sx===1?0:l,sy===1?0:w);c.scale(sx,sy);
+ line(c,0,-h,l/2,-h);line(c,-h,0,-h,w/2);line(c,0,0,-h,0);
+ line(c,0,0,0,-h,.22,'#555',[2,1.5]);
+ let len=mode==='blank'?l/2:2,dep=mode==='blank'?w/2:2;
+ line(c,0,0,len,0,.2,'#555',[2,1.5]);line(c,0,0,0,dep,.2,'#555',[2,1.5]);
+ c.scale(h/50,h/50);
+ let pts=[[0,0],[3,2],[26,2],[29,5],[29,15],[35,15],[35,12],[46,19],[46,31],[35,38],[35,35],[29,35],[29,45],[26,48],[3,48],[0,50]];
+ for(let j=1;j<pts.length;j++){let [x,y]=pts[j-1],[X,Y]=pts[j];line(c,-x,-y,-X,-Y,14/h)}
+ line(c,-13.5,32,-36.5,32,24/h);c.restore()}
+ c.restore()
+}
+function canvas(x,y,d,el=document.createElement('canvas')){
+ el.width=Math.round(x*d);el.height=Math.round(y*d);let c=el.getContext('2d');c.scale(el.width/x,el.height/y);c.fillStyle='white';c.fillRect(0,0,x,y);return c
+}
+function preview(){
+ const {l,w,h,a,b}=P,c=$('view').getContext('2d');c.clearRect(0,0,1600,940);c.save();c.translate(800,470);
+ if(flat){let f=Math.min(1460/a,840/b);c.scale(f,f);c.translate(-a/2,-b/2);net(c)}
+ else{
+ let f=Math.min(1370/(l+.77*w),730/(.18*l+.66*w+h));c.scale(f,f);
+ c.translate(-(l+.77*w)/2,-(.18*l+.66*w+h)/2);
+ const poly=(fill,...pts)=>{c.fillStyle=fill;c.beginPath();for(let [x,y] of pts)c.lineTo(x,y);c.closePath();c.fill()};
+ let A=[.77*w,0],B=[l+.77*w,.18*l],C=[l,.18*l+.66*w],D=[0,.66*w],down=([x,y])=>[x,y+h];
+ c.save();c.shadowBlur=45;c.shadowOffsetY=25;c.shadowColor='#18252266';poly('#a6a69e',...[A,B,C,D].map(down));c.restore();
+ poly('#e8e6dc',D,C,down(C),down(D));poly('#c5c7be',B,C,down(C),down(B));
+ c.save();c.transform(1,.18,-.77,.66,...A);art(c,l,w);c.restore();
+ c.save();c.transform(-.77,.66,0,1,...B);for(let s of [1,-1]){c.save();c.translate(s===1?0:w,0);c.scale(s,1);c.scale(h/50,h/50);line(c,32,13,32,37,.6);poly('#f5f3e9',[32,15],[35,15],[35,12],[46,19],[46,31],[35,38],[35,35],[32,35]);c.restore()}c.restore()
+ }c.restore()
+}
+function label(c,t,x,y,s=3){
+ c.font=s+'px "Microsoft YaHei",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#111';c.fillText(t,x,y)
+}
+function page(i,d,test=false,el){
+ let {pw,ph,k,nx,ny,tw,th}=P,c=canvas(pw,ph,d,el);
+ if(test){
+ label(c,'折景   /   打印校准',pw/2,ph/2-56,6);
+ label(c,'请保持与正式图纸相同的打印设置',pw/2,ph/2-41,4);
+ c.strokeStyle='#111';c.lineWidth=.18;c.strokeRect(pw/2-25,ph/2-25,50,50);
+ label(c,'50 × 50 mm',pw/2,ph/2,4);
+ label(c,'量取方框边长，将实测毫米数填入网页。',pw/2,ph/2+40,4);
+ label(c,'横竖不等时请先检查打印设置。此页始终不含补偿。',pw/2,ph/2+50,3.5);return c.canvas
+ }
+ let col=i%nx,row=Math.floor(i/nx),X=tw*k,Y=th*k,x=(pw-X)/2,y=(ph-Y)/2;
+ let left=col%2===1,right=col%2===1&&col<nx-1,top=row>0;
+ c.save();c.beginPath();c.rect(x-(left?0:7),y-(top?0:7),X+(left?0:7)+(right?0:7),Y+(top?0:7)+14);c.clip();
+ c.translate(x-col*X,y-row*Y);c.scale(k,k);net(c);c.restore();
+ function trim(len,margin){
+ line(c,-.36,0,-.36,len,.72,'#111');
+ for(let t=3;t<len-4;t+=3)line(c,-1,t,-Math.min(6,margin-10),t+3,.23,'#555');
+ }
+ function arrow(u,v,sign,key){
+ c.save();c.translate(u,v);c.scale(sign,1);c.beginPath();c.moveTo(0,0);c.lineTo(4,-2.1);c.lineTo(4,2.1);c.fillStyle='#111';c.fill();c.restore();label(c,key,u+sign*7,v,3.2)
+ }
+ for(let s of [1,-1]){
+ let u=s===1?x:x+X,id=col+(s===1?0:1);
+ if(!id||id===nx)continue;
+ if(s===1?left:right){c.save();c.translate(u,10);c.scale(s,1);trim(ph-25,x);c.restore()}
+ for(let v of [y-5,y+Y+5])arrow(u,v,s,String.fromCharCode(64+id))
+ }
+ if(top){c.save();c.translate(10,y);c.transform(0,1,1,0,0,0);trim(pw-20,y);c.restore()}
+ for(let s of [1,-1]){
+ let v=s===1?y:y+Y,id=row+(s===1?0:1);
+ if(!id||id===ny)continue;
+ for(let u of [col===0?x-9:null,col===nx-1?x+X+9:null].filter(Boolean)){c.save();c.translate(u,v);c.rotate(Math.PI/2);arrow(0,0,s,String(id));c.restore()}
+ }
+ let cuts=[left?'左':'',right?'右':'',top?'上':''].filter(Boolean);
+ label(c,(i+1)+' / '+P.count+'    第 '+(row+1)+' 行 · 第 '+(col+1)+' 列     '+(cuts.length?'裁掉'+cuts.join('、')+'侧斜纹，保留粗线内侧':'保留纸边，先不裁')+'    '+Math.round(k*10000)/100+'%',pw/2,y-10,3.3);
+ if(row===ny-1){
+ let yy=y+Y+4.8;line(c,pw/2-25*k,yy,pw/2+25*k,yy,.2);
+ for(let j=-25;j<=25;j+=10)line(c,pw/2+j*k,yy-1.3,pw/2+j*k,yy+1.3,.2);
+ label(c,'成品校准 50 mm',pw/2,yy-2.6,2.35)
+ }
+ return c.canvas
+}
+// A PDF page is an independent high-resolution JPEG with a physical MediaBox.
+function pdf(count,test=false){
+ const enc=new TextEncoder(),chunks=[],offsets=[0];let size=0;
+ function put(t){let b=typeof t==='string'?enc.encode(t):t;chunks.push(b);size+=b.length}
+ function obj(i,t){offsets[i]=size;put(i+' 0 obj\n'+t+'\nendobj\n')}
+ put('%PDF-1.4\n%âãÏÓ\n');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>');
+ obj(2,'<< /Type /Pages /Count '+count+' /Kids ['+Array.from({length:count},(_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
+ const W=(P.pw*72/25.4).toFixed(5),H=(P.ph*72/25.4).toFixed(5);
+ for(let i=0;i<count;i++){
+ let n=3+i*3,el=page(i,Math.min(11.82,4500/P.ph,4500/P.pw),test);
+ let bytes=Uint8Array.from(atob(el.toDataURL('image/jpeg',.97).split(',')[1]),ch=>ch.charCodeAt(0));
+ obj(n,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Img '+(n+2)+' 0 R >> >> /Contents '+(n+1)+' 0 R >>');
+ let stream='q '+W+' 0 0 '+H+' 0 0 cm /Img Do Q\n';
+ obj(n+1,'<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+ offsets[n+2]=size;put((n+2)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+el.width+' /Height '+el.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');
+ put(bytes);put('\nendstream\nendobj\n');el.width=el.height=1
+ }
+ let pos=size;put('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+ for(let v of offsets.slice(1))put(String(v).padStart(10,'0')+' 00000 n \n');
+ put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF');
+ return new Blob(chunks,{type:'application/pdf'})
+}
+function refresh(){
+ try{
+ P=setup();$('err').textContent='';$('export').disabled=$('cal').disabled=false;
+ let {l,w,h,a,b,k,nx,ny,count,pw,ph}=P;
+ $('size').textContent=[l,w,h].join(' × ')+' mm';$('extent').textContent='展开 '+a+' × '+b+' mm';
+ $('tip').textContent=k===1?'默认按 100% 打印。试打方框若量得 47 mm，请填 47。':'已在图纸中补偿到 '+(100*k).toFixed(2)+'%。保持试打设置，别再手动放大。';
+ $('stats').textContent='打印预览 · '+count+' 张 '+$('paper').value+(pw>ph?' 横向':' 纵向')+'  /  '+ny+' 行 '+nx+' 列';
+ preview();$('tiles').replaceChildren();
+ for(let i=0;i<count;i++){
+ let btn=document.createElement('button');btn.append(page(i,1.25),'第 '+(i+1)+' 页');btn.onclick=()=>{page(i,4,false,$('large'));$('pg').textContent='第 '+(i+1)+' 页';$('dlg').showModal()};$('tiles').append(btn)
+ }
+ }catch(e){$('err').textContent=e.message;$('export').disabled=$('cal').disabled=true}
+}
+function save(test){
+ let b=$(test?'cal':'export'),old=b.textContent;b.disabled=true;b.textContent='生成中…';
+ setTimeout(()=>{try{
+ let data=pdf(test?1:P.count,test),link=document.createElement('a');link.href=URL.createObjectURL(data);link.download=(test?'Calibration':'Cover-'+[P.l,P.w,P.h].join('x'))+'-'+$('paper').value+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ }catch(e){$('err').textContent='生成失败，请检查图片大小或更换浏览器。'}finally{b.disabled=false;b.textContent=old}},40)
+}
+$('export').onclick=()=>save(false);$('cal').onclick=()=>save(true);
+function choose(m){mode=m;for(let id of ['mount','waves','blank'])$(id).classList.toggle('active',id===m);$('adjust').hidden=m!=='file';refresh()}
+for(let id of ['mount','waves','blank'])$(id).onclick=()=>choose(id);
+for(let id of ['solid','flat'])$(id).onclick=()=>{flat=id==='flat';$('flat').classList.toggle('active',flat);$('solid').classList.toggle('active',!flat);refresh()};
+async function loadImage(file){
+ if(!file)return;
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>32*1024*1024){$('err').textContent='请使用 32 MB 以内的 PNG、JPEG 或 WebP。';return}
+ let img=new Image(),src=URL.createObjectURL(file);
+ try{img.src=src;await img.decode();pic=img;$('zoom').value=100;$('dx').value=$('dy').value=50;choose('file')}catch{$('err').textContent='图片读取失败，请换一张。'}finally{URL.revokeObjectURL(src)}
+}
+$('file').onchange=e=>{loadImage(e.target.files[0]);e.target.value=''};
+$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();loadImage(e.dataTransfer.files[0])};
+let frame;for(let el of document.querySelectorAll('input:not([type=file]), select'))el.oninput=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(refresh)};
+refresh();
+</script></html>
+
+
+
